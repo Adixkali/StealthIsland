@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Stealth Island</string>
+    <string name="app_description">A personal, local-first Dynamic Island overlay.</string>
+    <string name="overlay_service_description">Keeps the user-enabled island overlay available while the user uses other apps.</string>
+    <string name="notification_listener_label">Stealth Island notification access</string>
+    <string name="service_channel_name">Stealth Island</string>
+    <string name="service_channel_description">Shown while the island overlay is enabled.</string>
+    <string name="service_notification_title">Stealth Island is active</string>
+    <string name="service_notification_text">Tap to open settings or disable the island.</string>
+    <string name="service_notification_stop">Disable</string>
+</resources>

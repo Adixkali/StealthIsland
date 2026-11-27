@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "com.stealthisland.app-debug-32:/drawable_ic_stat_island.xml.flat",
+        "source": "com.stealthisland.app-main-34:/drawable/ic_stat_island.xml"
+    },
+    {
+        "merged": "com.stealthisland.app-debug-32:/drawable_ic_stealth_island.xml.flat",
+        "source": "com.stealthisland.app-main-34:/drawable/ic_stealth_island.xml"
+    }
+]

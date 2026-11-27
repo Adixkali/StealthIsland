@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.stealthisland.app.ui.NeckGeometryTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-27T05:24:42.137Z" hostname="adi" time="0.012">
+  <properties/>
+  <testcase name="expansionNeverDrawsTheNeckConnector" classname="com.stealthisland.app.ui.NeckGeometryTest" time="0.006"/>
+  <testcase name="cameraSeedAppearsBeforeTheDroplet" classname="com.stealthisland.app.ui.NeckGeometryTest" time="0.001"/>
+  <testcase name="nothingIsDrawnAtZeroProgress" classname="com.stealthisland.app.ui.NeckGeometryTest" time="0.001"/>
+  <testcase name="dropletHangsBelowCameraWithAContinuousNeck" classname="com.stealthisland.app.ui.NeckGeometryTest" time="0.001"/>
+  <testcase name="settlesAtCompactCapsuleCenteredOnCamera" classname="com.stealthisland.app.ui.NeckGeometryTest" time="0.001"/>
+  <testcase name="dropletReturnsTowardCameraBeforeCapsuleFinishesForming" classname="com.stealthisland.app.ui.NeckGeometryTest" time="0.001"/>
+  <testcase name="capsuleWidensProgressivelyInsteadOfJumpingAtTheEnd" classname="com.stealthisland.app.ui.NeckGeometryTest" time="0.0"/>
+  <testcase name="expandedCardGrowsDownwardWithoutMovingItsTopEdge" classname="com.stealthisland.app.ui.NeckGeometryTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

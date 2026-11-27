@@ -1,0 +1,182 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.stealthisland.app"
+4    android:versionCode="1"
+5    android:versionName="0.1.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="36" />
+10
+11    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+11-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:4:5-78
+11-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:4:22-75
+12    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+12-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:5:5-77
+12-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:5:22-74
+13    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+13-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:6:5-77
+13-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:6:22-74
+14    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+14-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:7:5-89
+14-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:7:22-86
+15
+16    <permission
+16-->[androidx.core:core:1.17.0] /home/adizz/.gradle/caches/8.13/transforms/533dba8ded7d56eaa08a98ca64fe5da4/transformed/core-1.17.0/AndroidManifest.xml:22:5-24:47
+17        android:name="com.stealthisland.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+17-->[androidx.core:core:1.17.0] /home/adizz/.gradle/caches/8.13/transforms/533dba8ded7d56eaa08a98ca64fe5da4/transformed/core-1.17.0/AndroidManifest.xml:23:9-81
+18        android:protectionLevel="signature" />
+18-->[androidx.core:core:1.17.0] /home/adizz/.gradle/caches/8.13/transforms/533dba8ded7d56eaa08a98ca64fe5da4/transformed/core-1.17.0/AndroidManifest.xml:24:9-44
+19
+20    <uses-permission android:name="com.stealthisland.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+20-->[androidx.core:core:1.17.0] /home/adizz/.gradle/caches/8.13/transforms/533dba8ded7d56eaa08a98ca64fe5da4/transformed/core-1.17.0/AndroidManifest.xml:26:5-97
+20-->[androidx.core:core:1.17.0] /home/adizz/.gradle/caches/8.13/transforms/533dba8ded7d56eaa08a98ca64fe5da4/transformed/core-1.17.0/AndroidManifest.xml:26:22-94
+21
+22    <application
+22-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:9:5-47:19
+23        android:allowBackup="false"
+23-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:10:9-36
+24        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+24-->[androidx.core:core:1.17.0] /home/adizz/.gradle/caches/8.13/transforms/533dba8ded7d56eaa08a98ca64fe5da4/transformed/core-1.17.0/AndroidManifest.xml:28:18-86
+25        android:debuggable="true"
+26        android:description="@string/app_description"
+26-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:11:9-54
+27        android:extractNativeLibs="false"
+28        android:icon="@drawable/ic_stealth_island"
+28-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:12:9-51
+29        android:label="@string/app_name"
+29-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:13:9-41
+30        android:supportsRtl="true"
+30-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:14:9-35
+31        android:theme="@style/Theme.StealthIsland"
+31-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:15:9-51
+32        android:usesCleartextTraffic="false" >
+32-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:16:9-45
+33        <activity
+33-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:18:9-25:20
+34            android:name="com.stealthisland.app.MainActivity"
+34-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:19:13-41
+35            android:exported="true" >
+35-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:20:13-36
+36            <intent-filter>
+36-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:21:13-24:29
+37                <action android:name="android.intent.action.MAIN" />
+37-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:22:17-69
+37-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:22:25-66
+38
+39                <category android:name="android.intent.category.LAUNCHER" />
+39-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:23:17-77
+39-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:23:27-74
+40            </intent-filter>
+41        </activity>
+42
+43        <service
+43-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:27:9-35:19
+44            android:name="com.stealthisland.app.service.IslandOverlayService"
+44-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:28:13-57
+45            android:description="@string/overlay_service_description"
+45-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:29:13-70
+46            android:exported="false"
+46-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:30:13-37
+47            android:foregroundServiceType="specialUse" >
+47-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:31:13-55
+48            <property
+48-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:32:13-34:125
+49                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+49-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:33:17-76
+50                android:value="User-enabled floating island overlay for local notification, media and charging activity." />
+50-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:34:17-122
+51        </service>
+52        <service
+52-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:37:9-45:19
+53            android:name="com.stealthisland.app.service.IslandNotificationListenerService"
+53-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:38:13-70
+54            android:exported="false"
+54-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:39:13-37
+55            android:label="@string/notification_listener_label"
+55-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:40:13-64
+56            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+56-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:41:13-87
+57            <intent-filter>
+57-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:42:13-44:29
+58                <action android:name="android.service.notification.NotificationListenerService" />
+58-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:43:17-99
+58-->/home/adizz/Projects/StealthIsland/app/src/main/AndroidManifest.xml:43:25-96
+59            </intent-filter>
+60        </service>
+61
+62        <activity
+62-->[androidx.compose.ui:ui-tooling-android:1.9.5] /home/adizz/.gradle/caches/8.13/transforms/5676b34e2ae7d5b084ac1fc3721cd146/transformed/ui-tooling/AndroidManifest.xml:23:9-25:39
+63            android:name="androidx.compose.ui.tooling.PreviewActivity"
+63-->[androidx.compose.ui:ui-tooling-android:1.9.5] /home/adizz/.gradle/caches/8.13/transforms/5676b34e2ae7d5b084ac1fc3721cd146/transformed/ui-tooling/AndroidManifest.xml:24:13-71
+64            android:exported="true" />
+64-->[androidx.compose.ui:ui-tooling-android:1.9.5] /home/adizz/.gradle/caches/8.13/transforms/5676b34e2ae7d5b084ac1fc3721cd146/transformed/ui-tooling/AndroidManifest.xml:25:13-36
+65
+66        <provider
+66-->[androidx.emoji2:emoji2:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/c019797b0023e86ee4c3a94b0125a4ad/transformed/emoji2-1.4.0/AndroidManifest.xml:24:9-32:20
+67            android:name="androidx.startup.InitializationProvider"
+67-->[androidx.emoji2:emoji2:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/c019797b0023e86ee4c3a94b0125a4ad/transformed/emoji2-1.4.0/AndroidManifest.xml:25:13-67
+68            android:authorities="com.stealthisland.app.androidx-startup"
+68-->[androidx.emoji2:emoji2:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/c019797b0023e86ee4c3a94b0125a4ad/transformed/emoji2-1.4.0/AndroidManifest.xml:26:13-68
+69            android:exported="false" >
+69-->[androidx.emoji2:emoji2:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/c019797b0023e86ee4c3a94b0125a4ad/transformed/emoji2-1.4.0/AndroidManifest.xml:27:13-37
+70            <meta-data
+70-->[androidx.emoji2:emoji2:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/c019797b0023e86ee4c3a94b0125a4ad/transformed/emoji2-1.4.0/AndroidManifest.xml:29:13-31:52
+71                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+71-->[androidx.emoji2:emoji2:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/c019797b0023e86ee4c3a94b0125a4ad/transformed/emoji2-1.4.0/AndroidManifest.xml:30:17-75
+72                android:value="androidx.startup" />
+72-->[androidx.emoji2:emoji2:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/c019797b0023e86ee4c3a94b0125a4ad/transformed/emoji2-1.4.0/AndroidManifest.xml:31:17-49
+73            <meta-data
+73-->[androidx.lifecycle:lifecycle-process:2.9.4] /home/adizz/.gradle/caches/8.13/transforms/17c5af74a4a22004551d90c7e0103e5a/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:29:13-31:52
+74                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+74-->[androidx.lifecycle:lifecycle-process:2.9.4] /home/adizz/.gradle/caches/8.13/transforms/17c5af74a4a22004551d90c7e0103e5a/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:30:17-78
+75                android:value="androidx.startup" />
+75-->[androidx.lifecycle:lifecycle-process:2.9.4] /home/adizz/.gradle/caches/8.13/transforms/17c5af74a4a22004551d90c7e0103e5a/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:31:17-49
+76            <meta-data
+76-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:29:13-31:52
+77                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+77-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:30:17-85
+78                android:value="androidx.startup" />
+78-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:31:17-49
+79        </provider>
+80
+81        <receiver
+81-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:34:9-52:20
+82            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+82-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:35:13-76
+83            android:directBootAware="false"
+83-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:36:13-44
+84            android:enabled="true"
+84-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:37:13-35
+85            android:exported="true"
+85-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:38:13-36
+86            android:permission="android.permission.DUMP" >
+86-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:39:13-57
+87            <intent-filter>
+87-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:40:13-42:29
+88                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+88-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:17-91
+88-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:25-88
+89            </intent-filter>
+90            <intent-filter>
+90-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:43:13-45:29
+91                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+91-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:17-85
+91-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:25-82
+92            </intent-filter>
+93            <intent-filter>
+93-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:46:13-48:29
+94                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+94-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:17-88
+94-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:25-85
+95            </intent-filter>
+96            <intent-filter>
+96-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:49:13-51:29
+97                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+97-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:17-95
+97-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/adizz/.gradle/caches/8.13/transforms/32721f7b3517976e9427b42cc0449f99/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:25-92
+98            </intent-filter>
+99        </receiver>
+100    </application>
+101
+102</manifest>
