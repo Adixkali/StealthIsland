@@ -8,6 +8,11 @@ package com.stealthisland.app.ui
 internal data class IslandViewportSizeDp(val widthDp: Float, val heightDp: Float)
 
 internal object IslandViewportPolicy {
+    const val MIN_HORIZONTAL_MARGIN_DP = 20f
+
+    fun availableWidthDp(screenWidthDp: Float): Float =
+        (screenWidthDp - 2f * MIN_HORIZONTAL_MARGIN_DP).coerceAtLeast(0f)
+
     fun stageSize(current: IslandViewportSizeDp, target: IslandViewportSizeDp): IslandViewportSizeDp =
         IslandViewportSizeDp(
             widthDp = stageExtent(current.widthDp, target.widthDp),

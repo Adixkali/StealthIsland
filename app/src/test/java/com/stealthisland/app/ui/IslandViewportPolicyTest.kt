@@ -45,6 +45,33 @@ class IslandViewportPolicyTest {
         assertEquals(92.72f, compact, 0.01f)
     }
     @Test
+    fun availableWidthReservesTwentyDpOnBothSides() {
+        assertEquals(320f, IslandViewportPolicy.availableWidthDp(360f), 0.001f)
+        assertEquals(335f, IslandViewportPolicy.availableWidthDp(375f), 0.001f)
+        assertEquals(372f, IslandViewportPolicy.availableWidthDp(412f), 0.001f)
+    }
+
+    @Test
+    fun compactPillRemainsTwoHundredSixteenDpWhenMarginsFit() {
+        val available = IslandViewportPolicy.availableWidthDp(360f)
+        assertEquals(216f, minOf(216f, available), 0.001f)
+    }
+
+    @Test
+    fun expandedCardRetainsThreeHundredTwentyFourDpCapWhereItFits() {
+        val wideAvailable = IslandViewportPolicy.availableWidthDp(400f)
+        val narrowAvailable = IslandViewportPolicy.availableWidthDp(360f)
+        assertEquals(324f, minOf(324f, wideAvailable), 0.001f)
+        assertEquals(320f, minOf(324f, narrowAvailable), 0.001f)
+    }
+
+    @Test
+    fun narrowScreensNeverReturnMoreThanTheTwentyDpMarginAllows() {
+        assertEquals(120f, IslandViewportPolicy.availableWidthDp(160f), 0.001f)
+        assertEquals(0f, IslandViewportPolicy.availableWidthDp(32f), 0.001f)
+    }
+
+    @Test
     fun pairedViewportStagesBothDimensionsBeforeExpansion() {
         val staged = IslandViewportPolicy.stageSize(
             IslandViewportSizeDp(widthDp = 216f, heightDp = 92f),

@@ -28,21 +28,11 @@ object IslandEventBus {
         private set
 
     val currentEvent: IslandEvent?
-        get() {
-            val notifications = activeEvents.filter { it.kind == IslandEventKind.NOTIFICATION }
-            val selectedNotification = IslandEventCoordinator.preferredNotification(
-                notifications = notifications,
-                selectedKey = selectedNotificationKey
-            )
-            val highestOtherEvent = activeEvents
-                .filter { it.kind != IslandEventKind.NOTIFICATION }
-                .maxWithOrNull(compareBy<IslandEvent> { it.priority }.thenBy { it.id })
-            return when {
-                selectedNotification == null -> highestOtherEvent
-                highestOtherEvent == null -> selectedNotification
-                else -> IslandEventCoordinator.preferredEvent(highestOtherEvent, selectedNotification)
-            }
-        }
+        get() = IslandEventCoordinator.preferredForegroundEvent(
+            events = activeEvents,
+            selectedNotificationKey = selectedNotificationKey,
+            mediaActive = media != null,
+        )
 
     val activeNotificationCount: Int
         get() = activeEvents.count { it.kind == IslandEventKind.NOTIFICATION }
@@ -211,7 +201,9 @@ object IslandEventBus {
             trimNotificationQueue()
         } else {
             val selected = activeEvents.firstOrNull { it.kind == IslandEventKind.NOTIFICATION && it.key == selectedNotificationKey }
-            if (selected != null && event.priority > selected.priority) pauseSelectedNotificationTimer()
+            if (IslandEventCoordinator.shouldPauseNotificationTimerFor(event, selected?.priority)) {
+                pauseSelectedNotificationTimer()
+            }
             if (event.durationMs != Long.MAX_VALUE) scheduleExpiry(event.id, event.durationMs)
         }
     }
@@ -237,8 +229,9 @@ object IslandEventBus {
             setSelectedNotification(chooseNextNotification(previousPackage)?.key)
         } else if (activeEvents.none { it.kind == IslandEventKind.NOTIFICATION && it.key == selectedNotificationKey }) {
             setSelectedNotification(chooseNextNotification(null)?.key)
-        } else {
-            // A higher-priority non-notification event may have temporarily covered the queue.
+        } else if (IslandEventCoordinator.shouldResetNotificationTimerAfterRemoval(removed)) {
+            // Preserve the previous timer behaviour for non-charging events only.
+            // Charging expiry must not restart the selected notification's reading timer.
             rescheduleSelectedNotification()
         }
     }
@@ -363,10 +356,13 @@ object IslandEventBus {
     }
 
     private fun setSelectedNotification(key: String?) {
-        if (selectedNotificationKey == key) return
+        val previousKey = selectedNotificationKey
+        if (previousKey == key) return
         pauseSelectedNotificationTimer()
         selectedNotificationKey = key
-        rescheduleSelectedNotification()
+        if (IslandEventCoordinator.shouldStartNotificationTimer(previousKey, key)) {
+            rescheduleSelectedNotification()
+        }
     }
 
     private fun pauseSelectedNotificationTimer() {
@@ -419,7 +415,7 @@ object IslandEventBus {
         }
         if (wasSelected) {
             setSelectedNotification(chooseNextNotification(null)?.key)
-        } else if (reschedule) {
+        } else if (reschedule && IslandEventCoordinator.shouldResetNotificationTimerAfterRemoval(matching)) {
             rescheduleSelectedNotification()
         }
     }

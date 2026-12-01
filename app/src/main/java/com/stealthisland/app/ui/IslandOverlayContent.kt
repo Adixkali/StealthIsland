@@ -354,8 +354,8 @@ fun IslandOverlayContent() {
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     // One shared width system keeps media, notifications and mixed cards visually aligned.
-    // Leave at least 20dp of visible margin on both sides of the card on narrow displays.
-    val availableWidth = (configuration.screenWidthDp.dp - 32.dp).coerceAtLeast(160.dp)
+    // Reserve the approved minimum 20dp margin on both sides of the display.
+    val availableWidth = IslandViewportPolicy.availableWidthDp(configuration.screenWidthDp.toFloat()).dp
     val isEvent = displayedPresentation is IslandPresentation.Event
     val hasSecondaryMedia = isEvent && media != null
     val compactWidth = minOf(216.dp, availableWidth)
