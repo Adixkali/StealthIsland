@@ -14,4 +14,29 @@ object IslandEventCoordinator {
 
     fun preferredEvent(first: IslandEvent, second: IslandEvent): IslandEvent =
         if (shouldReplace(first.priority, second.priority)) second else first
+
+    /** Calls and alarms are source-controlled surfaces; they are never dismissed by a swipe. */
+    fun canSwipeDismiss(event: IslandEvent): Boolean =
+        event.kind == IslandEventKind.NOTIFICATION &&
+            !event.ongoing &&
+            event.notificationType != IslandNotificationType.CALL &&
+            event.notificationType != IslandNotificationType.ALARM &&
+            event.priority < CALL_PRIORITY
+
+    /**
+     * Keep urgent notifications (especially calls) ahead of ordinary messages,
+     * while still allowing the user to browse notifications of equal/lower priority.
+     */
+    fun preferredNotification(
+        notifications: List<IslandEvent>,
+        selectedKey: String?
+    ): IslandEvent? {
+        if (notifications.isEmpty()) return null
+        val selected = notifications.firstOrNull { it.key == selectedKey }
+            ?: notifications.last()
+        val highestPriority = notifications.maxWithOrNull(
+            compareBy<IslandEvent> { it.priority }.thenBy { it.id }
+        ) ?: return selected
+        return if (highestPriority.priority > selected.priority) highestPriority else selected
+    }
 }

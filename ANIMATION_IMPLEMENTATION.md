@@ -28,6 +28,12 @@ Exit fades content first, folds an expanded card back to compact, and runs the s
 
 The overlay service queries `WindowManager.maximumWindowMetrics` and the reported `DisplayCutout`. On API 31+, it prefers the system cutout path; otherwise it uses the top bounding rectangle. The camera centre is anchored to a fixed local Y inside the overlay canvas, not to the overlay's changing vertical centre. `FLAG_LAYOUT_NO_LIMITS` permits the canvas to begin slightly above the screen edge when the physical camera is close to the top edge. The detected cutout width also supplies the circle radius. The existing vertical offset control remains a fine adjustment relative to the detected anchor. Without a reported cutout, a calibrated fallback position and radius are used.
 
+## Live audio-reactive music display
+
+The media card can optionally use Android `Visualizer` output-mix session 0. The permission switch is off by default and requests `RECORD_AUDIO` only when the user enables it. `MODIFY_AUDIO_SETTINGS` is declared for output-mix access. The callback requests both FFT and waveform data at up to 30Hz, capped to the platform's reported maximum rate. FFT energy is grouped into seven logarithmic bands for the compact playback mark; waveform energy is reduced to 36 samples for the expanded progress rail. The analyser uses high gain, a 26ms attack and a 138ms release.
+
+The visualizer starts only when permission is granted, the user setting is enabled, the overlay service is attached, the screen is on, and the active media snapshot reports playback. It is stopped and released on pause, screen-off, service stop, permission loss, or feature disable. No recording file or network path exists. The progress fraction and seek action continue to use media-session position data rather than audio samples. Output-mix support remains OEM-dependent and must be tested on the OPPO device.
+
 ## Validation status
 
 - `NeckGeometryTest` exercises seed visibility, the hanging neck, return/absorption, progressive capsule widening, final dimensions, and downward card expansion.

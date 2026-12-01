@@ -15,6 +15,9 @@ A personal, local-first Dynamic Island overlay for the OPPO A5 Pro 5G. This is t
 - Ongoing call/alarm-category notification previews remain until their source notification is removed.
 - One shared capsule for notification and media states; media controls remain inside the expanded notification presentation when both are active.
 - Media progress indication when the session publishes track duration and position.
+- Adaptive music-card accents and subtle ambient tint derived from album artwork.
+- Optional live audio reactivity using Android `Visualizer` output-mix session 0: seven logarithmic FFT bands drive the compact music bars, while a 36-point time-domain envelope animates behind the expanded progress rail.
+- Audio analysis is opt-in, processed in memory, and released when playback pauses, the display turns off, or the island service stops. The accurate playback-position rail and seek target remain independent.
 - Charging-connected / disconnected and low-battery events.
 - A foreground service with an ongoing notification and a stop action.
 - A dedicated lifecycle owner for the Compose overlay window.
@@ -52,8 +55,9 @@ A personal, local-first Dynamic Island overlay for the OPPO A5 Pro 5G. This is t
 4. Grant **Notification access** to enable notification previews and media-session controls. Notification access is optional for the overlay itself, but required for those two features.
 5. Optionally allow the app's notification permission so Android can display the ongoing foreground-service notification. Denying it does not block overlay activation.
 6. Tap **Activate Island**.
-7. The overlay remains invisible until a notification, media session, charging transition, low-battery warning, or preview event needs presentation. Tap **Play Animation Preview** to test entrance, expansion, and exit without notification access or media playback.
-8. Use **Position Calibration** to align the island with the camera cutout. The OPPO display cutout and ColorOS overlay insets must be confirmed on the physical device.
+7. To enable the beat-reactive music display, turn on **Live Audio Reactivity** in the app and grant Android's `RECORD_AUDIO` permission. Android requires this permission for `Visualizer`, even when it is attached to output-mix session 0. The feature remains off until enabled.
+8. The overlay remains invisible until a notification, media session, charging transition, low-battery warning, or preview event needs presentation. Tap **Play Animation Preview** to test entrance, expansion, and exit without notification access or media playback.
+9. Use **Position Calibration** to align the island with the camera cutout. The OPPO display cutout and ColorOS overlay insets must be confirmed on the physical device.
 
 ## OPPO / ColorOS reliability checklist
 
@@ -74,6 +78,7 @@ Test these cases on the phone:
 - A third-party app cannot globally replace Android's status bar. The overlay may be layered differently by ColorOS; validate camera alignment and status-bar overlap on the actual device.
 - Android's notification listener only receives notifications that the source app actually posts. Some apps suppress previews or expose no useful text.
 - Media controls depend on the media app publishing an active, controllable media session.
+- The optional live visualizer uses `Visualizer(0)` to observe the device output mix. Android documents this as a visualization interface that supplies partial, low-quality waveform/FFT data, not a recording interface. Some OEM audio-effect implementations may reject output-mix capture or return no useful signal; confirm on the OPPO. If unsupported, the player keeps its normal controls and progress bar.
 - Notification history is intentionally transient and local: only active preview events can be browsed, and ordinary previews expire after a short display interval. Ongoing timer/alarm notifications are shown only when another app posts a category-alarm notification; this app does not create timers or calculate countdowns. Inline replies, hotspot/recording state integrations, and a full visual settings editor are not implemented in this iteration.
 - The overlay service uses Android's `specialUse` foreground-service type. Android and OEM policy can still restrict background execution; the user must explicitly enable the island from the app while it is visible.
 - Shizuku / ADB status-bar commands are not part of the core build. They remain a later experiment, with a restore path, after the basic island is stable.
@@ -100,9 +105,15 @@ IslandNotificationListenerService
 IslandEventBus
   ├── prioritized, expiring transient event stack
   ├── browseable recent notification previews
-  ├── media snapshot
-  ├── service and display state
+  ├── media snapshot and album palette
+  ├── audio-reactive frame and service/display state
   └── process-local Compose state
+
+AudioReactiveEngine
+  ├── optional permission + preference gate
+  ├── Visualizer output-mix session 0 lifecycle
+  ├── FFT frequency bands + waveform envelope
+  └── attack/release smoothing and native resource cleanup
 
 IslandOverlayContent
   ├── stealth glass surface

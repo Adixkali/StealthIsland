@@ -55,6 +55,9 @@ import com.stealthisland.app.core.IslandEventBus
 import com.stealthisland.app.core.IslandEventCoordinator
 import com.stealthisland.app.core.IslandEventKind
 import com.stealthisland.app.core.IslandServiceState
+import com.stealthisland.app.core.NotificationPreferences
+import com.stealthisland.app.core.NotificationAppOption
+import com.stealthisland.app.ui.NotificationCustomizationPanel
 import com.stealthisland.app.service.IslandOverlayService
 
 class MainActivity : ComponentActivity() {
@@ -63,6 +66,9 @@ class MainActivity : ComponentActivity() {
     private var postNotificationsPermission by mutableStateOf(true)
     private var topOffset by mutableIntStateOf(4)
     private var notificationBlacklistText by mutableStateOf("")
+    private var notificationPreferences by mutableStateOf(NotificationPreferences())
+    private var notificationApps by mutableStateOf<List<NotificationAppOption>>(emptyList())
+    private var blockedNotificationPackages by mutableStateOf<Set<String>>(emptySet())
     private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,6 +103,11 @@ class MainActivity : ComponentActivity() {
                         serviceState = IslandEventBus.serviceState,
                         topOffset = topOffset,
                         notificationBlacklistText = notificationBlacklistText,
+                        notificationPreferences = notificationPreferences,
+                        notificationApps = notificationApps,
+                        blockedNotificationPackages = blockedNotificationPackages,
+                        onNotificationAppEnabledChange = ::setNotificationAppEnabled,
+                        onNotificationPreferencesChange = ::saveNotificationPreferences,
                         onOverlayPermission = ::openOverlaySettings,
                         onNotificationAccess = ::openNotificationSettings,
                         onRequestNotificationPermission = ::requestNotificationPermission,
@@ -140,8 +151,10 @@ class MainActivity : ComponentActivity() {
             Log.e(TAG, "Unable to refresh permission state", error)
         }
         topOffset = IslandEventBus.topOffsetDp
-        notificationBlacklistText =
-            IslandEventBus.getNotificationBlacklist(this).sorted().joinToString(", ")
+        blockedNotificationPackages = IslandEventBus.getNotificationBlacklist(this)
+        notificationBlacklistText = blockedNotificationPackages.sorted().joinToString(", ")
+        notificationPreferences = IslandEventBus.notificationPreferences
+        loadLaunchableNotificationApps()
     }
 
     private fun openOverlaySettings() {
@@ -174,6 +187,45 @@ class MainActivity : ComponentActivity() {
             .toSet()
         IslandEventBus.setNotificationBlacklist(this, packages)
         notificationBlacklistText = packages.sorted().joinToString(", ")
+    }
+
+    private fun saveNotificationPreferences(updated: NotificationPreferences) {
+        IslandEventBus.updateNotificationPreferences(this, updated)
+        notificationPreferences = IslandEventBus.notificationPreferences
+    }
+
+    private fun setNotificationAppEnabled(packageName: String, enabled: Boolean) {
+        val updated = blockedNotificationPackages.toMutableSet().apply {
+            if (enabled) remove(packageName) else add(packageName)
+        }.toSet()
+        IslandEventBus.setNotificationBlacklist(this, updated)
+        blockedNotificationPackages = updated
+        notificationBlacklistText = updated.sorted().joinToString(", ")
+    }
+
+    /** Query only apps with launcher activities; no broad QUERY_ALL_PACKAGES permission is used. */
+    @Suppress("DEPRECATION")
+    private fun loadLaunchableNotificationApps() {
+        try {
+            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            notificationApps = packageManager.queryIntentActivities(launcherIntent, 0)
+                .asSequence()
+                .mapNotNull { resolveInfo ->
+                    val packageName = resolveInfo.activityInfo?.packageName ?: return@mapNotNull null
+                    if (packageName == this.packageName) return@mapNotNull null
+                    val label = resolveInfo.loadLabel(packageManager)?.toString()?.trim().orEmpty()
+                    NotificationAppOption(
+                        packageName = packageName,
+                        label = label.ifBlank { packageName.substringAfterLast('.') }
+                    )
+                }
+                .distinctBy { it.packageName }
+                .sortedBy { it.label.lowercase() }
+                .toList()
+        } catch (error: RuntimeException) {
+            Log.e(TAG, "Unable to enumerate launchable apps for notification settings", error)
+            notificationApps = emptyList()
+        }
     }
 
     private fun startIsland() {
@@ -259,6 +311,11 @@ private fun StealthHome(
     serviceState: IslandServiceState,
     topOffset: Int,
     notificationBlacklistText: String,
+    notificationPreferences: NotificationPreferences,
+    notificationApps: List<NotificationAppOption>,
+    blockedNotificationPackages: Set<String>,
+    onNotificationAppEnabledChange: (String, Boolean) -> Unit,
+    onNotificationPreferencesChange: (NotificationPreferences) -> Unit,
     onOverlayPermission: () -> Unit,
     onNotificationAccess: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
@@ -376,7 +433,7 @@ private fun StealthHome(
                     letterSpacing = 1.sp
                 )
                 Text(
-                    "Optional comma-separated package names to exclude from previews. Filtering stays on this device.",
+                    "Application management: enter one or more app package names to disable their island previews. Separate names with commas; filtering stays on this device.",
                     color = Color(0xFF8793A2),
                     fontSize = 10.sp,
                     lineHeight = 15.sp
@@ -398,6 +455,14 @@ private fun StealthHome(
                 }
             }
         }
+
+        NotificationCustomizationPanel(
+            preferences = notificationPreferences,
+            availableApps = notificationApps,
+            blockedPackages = blockedNotificationPackages,
+            onAppEnabledChange = onNotificationAppEnabledChange,
+            onChange = onNotificationPreferencesChange
+        )
 
         Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF11151B)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

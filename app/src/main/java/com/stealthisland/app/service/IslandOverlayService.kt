@@ -14,6 +14,7 @@ import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.os.Build
+import android.os.BatteryManager
 import android.os.IBinder
 import android.os.PowerManager
 import android.provider.Settings
@@ -31,6 +32,13 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.stealthisland.app.MainActivity
 import com.stealthisland.app.R
+import com.stealthisland.app.core.AudioReactiveEngine
+import com.stealthisland.app.core.BatteryCapacitySignal
+import com.stealthisland.app.core.BatteryChargeState
+import com.stealthisland.app.core.BatteryChargeSpeed
+import com.stealthisland.app.core.BatteryPowerSource
+import com.stealthisland.app.core.BatterySeverityResolver
+import com.stealthisland.app.core.BatteryState
 import com.stealthisland.app.core.IslandEvent
 import com.stealthisland.app.core.IslandEventBus
 import com.stealthisland.app.core.IslandEventCoordinator
@@ -49,6 +57,8 @@ class IslandOverlayService : Service() {
     private var stopRequested = false
     private var cleanupFailed = false
     private var lastBatteryPercentage = -1
+    private var systemLowBattery = false
+    private var lastBatteryIntent: Intent? = null
 
     private data class CameraAnchor(
         val centerXpx: Int,
@@ -61,17 +71,20 @@ class IslandOverlayService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
                 IslandEventBus.updateDisplayOn(false)
+                AudioReactiveEngine.setScreenOn(false)
                 IslandEventBus.clearEvent()
                 overlayLifecycleOwner.pause()
                 return
             }
             if (intent.action == Intent.ACTION_SCREEN_ON) {
                 IslandEventBus.updateDisplayOn(true)
+                AudioReactiveEngine.setScreenOn(true)
                 overlayLifecycleOwner.resume()
                 return
             }
             if (intent.action == Intent.ACTION_USER_PRESENT) {
                 IslandEventBus.updateDisplayOn(true)
+                AudioReactiveEngine.setScreenOn(true)
                 overlayLifecycleOwner.resume()
                 return
             }
@@ -80,6 +93,8 @@ class IslandOverlayService : Service() {
                 return
             }
             if (intent.action == Intent.ACTION_BATTERY_LOW) {
+                systemLowBattery = true
+                refreshBatteryStateFromLastKnown()
                 IslandEventBus.postTemporary(
                     IslandEvent(
                         id = IslandEventBus.nextId(),
@@ -98,11 +113,27 @@ class IslandOverlayService : Service() {
                 )
                 return
             }
+            if (intent.action == Intent.ACTION_BATTERY_OKAY) {
+                systemLowBattery = false
+                refreshBatteryStateFromLastKnown()
+                return
+            }
+            if (intent.action == PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) {
+                refreshBatteryStateFromLastKnown()
+                return
+            }
             if (intent.action != Intent.ACTION_BATTERY_CHANGED) return
-            val plugged = intent.getIntExtra("plugged", 0)
-            val level = intent.getIntExtra("level", -1)
-            val scale = intent.getIntExtra("scale", 100).coerceAtLeast(1)
-            val percentage = if (level >= 0) (level * 100 / scale).coerceIn(0, 100) else -1
+
+            lastBatteryIntent = Intent(intent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                intent.hasExtra(BatteryManager.EXTRA_BATTERY_LOW)
+            ) {
+                systemLowBattery = intent.getBooleanExtra(BatteryManager.EXTRA_BATTERY_LOW, systemLowBattery)
+            }
+            updatePersistentBatteryState(intent)
+
+            val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+            val percentage = IslandEventBus.batteryState.percentage ?: -1
             lastBatteryPercentage = percentage
             val wasPlugged = lastPluggedState
             lastPluggedState = plugged
@@ -134,6 +165,7 @@ class IslandOverlayService : Service() {
         Log.i(TAG, "onCreate")
         try {
             IslandEventBus.initialize(this)
+            refreshBatteryStateFromLastKnown()
             IslandEventBus.updateDisplayOn(
                 getSystemService(PowerManager::class.java)?.isInteractive ?: true
             )
@@ -181,6 +213,8 @@ class IslandOverlayService : Service() {
                     updateOverlayPosition()
                 }
                 IslandEventBus.updateServiceState(IslandServiceState.OVERLAY_ATTACHED)
+                AudioReactiveEngine.setScreenOn(IslandEventBus.displayOn)
+                AudioReactiveEngine.setOverlayActive(true)
                 return START_STICKY
             }
 
@@ -201,6 +235,8 @@ class IslandOverlayService : Service() {
                 updateOverlayPosition()
             }
             IslandEventBus.updateServiceState(IslandServiceState.OVERLAY_ATTACHED)
+            AudioReactiveEngine.setScreenOn(IslandEventBus.displayOn)
+            AudioReactiveEngine.setOverlayActive(true)
             Log.i(TAG, "Overlay attached successfully")
         } catch (error: WindowManager.BadTokenException) {
             fail("WindowManager rejected overlay attachment", error, startId)
@@ -217,6 +253,7 @@ class IslandOverlayService : Service() {
 
     private fun fail(message: String, error: Throwable, startId: Int? = null) {
         Log.e(TAG, message, error)
+        AudioReactiveEngine.setOverlayActive(false)
         IslandEventBus.clearEvent()
         IslandEventBus.updateServiceState(IslandServiceState.FAILED)
         try {
@@ -285,8 +322,11 @@ class IslandOverlayService : Service() {
             flags,
             PixelFormat.TRANSLUCENT
         ).apply {
+            // Center gravity lets WindowManager keep a WRAP_CONTENT overlay centered as its
+            // width changes. Only apply the camera's offset from the physical display center;
+            // never chase measured widths with post-layout updateViewLayout calls.
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = cameraAnchor?.let { it.centerXpx - it.displayCenterXpx } ?: 0
+            x = overlayHorizontalOffsetPx()
             y = cameraAnchor?.let {
                 it.centerYpx + dpToPx(IslandEventBus.topOffsetDp - DEFAULT_TOP_OFFSET_DP) -
                     dpToPx(CAMERA_ANCHOR_LOCAL_Y_DP)
@@ -297,17 +337,18 @@ class IslandOverlayService : Service() {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         }
 
-        // The camera-local top edge stays fixed when the Compose canvas is measured or changes
-        // width for expansion. Entrance/exit geometry itself never resizes the WindowManager view.
+        // Keep the camera-local top edge fixed. CENTER_HORIZONTAL handles all width changes
+        // without a second horizontal correction after Compose measurement.
         composeView.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-            val anchor = cameraAnchor ?: return@addOnLayoutChangeListener
-            val targetCenterY = anchor.centerYpx +
-                dpToPx(IslandEventBus.topOffsetDp - DEFAULT_TOP_OFFSET_DP)
-            val targetY = targetCenterY - dpToPx(CAMERA_ANCHOR_LOCAL_Y_DP)
-            val targetX = anchor.centerXpx - anchor.displayCenterXpx
-            if (params.y != targetY || params.x != targetX) {
+            val anchor = cameraAnchor
+            val targetY = anchor?.let {
+                it.centerYpx + dpToPx(IslandEventBus.topOffsetDp - DEFAULT_TOP_OFFSET_DP) -
+                    dpToPx(CAMERA_ANCHOR_LOCAL_Y_DP)
+            } ?: dpToPx(
+                IslandEventBus.topOffsetDp + DEFAULT_OVERLAY_HALF_HEIGHT_DP - CAMERA_ANCHOR_LOCAL_Y_DP
+            )
+            if (params.y != targetY) {
                 params.y = targetY
-                params.x = targetX
                 if (view.isAttachedToWindow) {
                     runCatching { manager.updateViewLayout(view, params) }
                         .onFailure { Log.w(TAG, "Unable to keep overlay aligned to camera cutout", it) }
@@ -325,17 +366,20 @@ class IslandOverlayService : Service() {
         }
     }
 
+    /** Horizontal offset from display center to the physical camera cutout center. */
+    private fun overlayHorizontalOffsetPx(): Int =
+        cameraAnchor?.let { it.centerXpx - it.displayCenterXpx } ?: 0
+
     private fun updateOverlayPosition() {
         val view = overlayView ?: return
         val params = overlayParams ?: return
         val anchor = cameraAnchor
+        params.x = overlayHorizontalOffsetPx()
         if (anchor != null) {
-            params.x = anchor.centerXpx - anchor.displayCenterXpx
             params.y = anchor.centerYpx +
                 dpToPx(IslandEventBus.topOffsetDp - DEFAULT_TOP_OFFSET_DP) -
                 dpToPx(CAMERA_ANCHOR_LOCAL_Y_DP)
         } else {
-            params.x = 0
             params.y = dpToPx(
                 IslandEventBus.topOffsetDp + DEFAULT_OVERLAY_HALF_HEIGHT_DP - CAMERA_ANCHOR_LOCAL_Y_DP
             )
@@ -401,11 +445,102 @@ class IslandOverlayService : Service() {
         }
     }
 
+    private fun refreshBatteryStateFromLastKnown() {
+        val batteryIntent = lastBatteryIntent
+        if (batteryIntent != null) {
+            updatePersistentBatteryState(batteryIntent)
+        } else {
+            val powerSaveMode = getSystemService(PowerManager::class.java)?.isPowerSaveMode
+            IslandEventBus.updateBatteryState(
+                IslandEventBus.batteryState.copy(batterySaverEnabled = powerSaveMode)
+            )
+        }
+    }
+
+    private fun updatePersistentBatteryState(intent: Intent) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+        val percentage = if (level >= 0) (level * 100 / scale).coerceIn(0, 100) else null
+        val hasPluggedValue = intent.hasExtra(BatteryManager.EXTRA_PLUGGED)
+        val pluggedValue = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+        val isPlugged = if (hasPluggedValue) pluggedValue != 0 else null
+        val status = intent.getIntExtra(
+            BatteryManager.EXTRA_STATUS,
+            BatteryManager.BATTERY_STATUS_UNKNOWN
+        )
+        val chargeState = when {
+            isPlugged == false -> BatteryChargeState.DISCONNECTED
+            isPlugged == true && status == BatteryManager.BATTERY_STATUS_FULL -> BatteryChargeState.FULL
+            isPlugged == true && status == BatteryManager.BATTERY_STATUS_CHARGING -> BatteryChargeState.CHARGING
+            isPlugged == true && (
+                status == BatteryManager.BATTERY_STATUS_NOT_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_DISCHARGING
+                ) -> BatteryChargeState.CONNECTED_NOT_CHARGING
+            else -> BatteryChargeState.UNKNOWN
+        }
+        val powerSource = if (isPlugged != true) null else when (pluggedValue) {
+            BatteryManager.BATTERY_PLUGGED_AC -> BatteryPowerSource.AC
+            BatteryManager.BATTERY_PLUGGED_USB -> BatteryPowerSource.USB
+            BatteryManager.BATTERY_PLUGGED_WIRELESS -> BatteryPowerSource.WIRELESS
+            BatteryManager.BATTERY_PLUGGED_DOCK -> BatteryPowerSource.DOCK
+            else -> null
+        }
+        val capacitySignal = readCapacitySignal(intent)
+        val previousSeverity = IslandEventBus.batteryState.severity
+        val severity = BatterySeverityResolver.resolve(
+            capacitySignal = capacitySignal,
+            percentage = percentage,
+            systemLow = systemLowBattery,
+            previous = previousSeverity,
+        )
+        val estimatedChargeTime = if (
+            isPlugged == true && chargeState == BatteryChargeState.CHARGING &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        ) {
+            runCatching {
+                getSystemService(BatteryManager::class.java)?.computeChargeTimeRemaining() ?: -1L
+            }.getOrDefault(-1L).takeIf { it >= 0L }
+        } else {
+            null
+        }
+        val batterySaverEnabled = getSystemService(PowerManager::class.java)?.isPowerSaveMode
+
+        IslandEventBus.updateBatteryState(
+            BatteryState(
+                percentage = percentage,
+                chargeState = chargeState,
+                isPlugged = isPlugged,
+                // No public Android API universally classifies OEM fast-charging protocols.
+                chargingSpeed = BatteryChargeSpeed.UNKNOWN,
+                severity = severity,
+                powerSource = powerSource,
+                estimatedChargeTimeRemainingMs = estimatedChargeTime,
+                batterySaverEnabled = batterySaverEnabled,
+            )
+        )
+    }
+
+    private fun readCapacitySignal(intent: Intent): BatteryCapacitySignal? {
+        if (Build.VERSION.SDK_INT < 36 || !intent.hasExtra(BatteryManager.EXTRA_CAPACITY_LEVEL)) {
+            return null
+        }
+        return when (intent.getIntExtra(BatteryManager.EXTRA_CAPACITY_LEVEL, BatteryManager.BATTERY_CAPACITY_LEVEL_UNSUPPORTED)) {
+            BatteryManager.BATTERY_CAPACITY_LEVEL_CRITICAL -> BatteryCapacitySignal.CRITICAL
+            BatteryManager.BATTERY_CAPACITY_LEVEL_LOW -> BatteryCapacitySignal.LOW
+            BatteryManager.BATTERY_CAPACITY_LEVEL_NORMAL,
+            BatteryManager.BATTERY_CAPACITY_LEVEL_HIGH,
+            BatteryManager.BATTERY_CAPACITY_LEVEL_FULL -> BatteryCapacitySignal.NORMAL
+            else -> null
+        }
+    }
+
     private fun registerBatteryReceiver() {
         if (batteryReceiverRegistered) return
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(Intent.ACTION_BATTERY_LOW)
+            addAction(Intent.ACTION_BATTERY_OKAY)
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
@@ -451,6 +586,7 @@ class IslandOverlayService : Service() {
 
     override fun onDestroy() {
         Log.i(TAG, "onDestroy; stopRequested=$stopRequested, state=${IslandEventBus.serviceState}")
+        AudioReactiveEngine.setOverlayActive(false)
         if (batteryReceiverRegistered) {
             try {
                 unregisterReceiver(batteryReceiver)

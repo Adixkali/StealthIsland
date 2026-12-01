@@ -2,12 +2,14 @@ package com.stealthisland.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -23,6 +25,8 @@ internal data class NeckFrame(
     val bodyHeight: Float,
     val bodyCorner: Float,
     val neck: NeckSpan?,
+    /** Symmetric outward side tension used only during pill/card expansion. */
+    val sideBulge: Float = 0f,
 )
 
 /** Cubic connector joining the camera seed to the hanging body. Values are px. */
@@ -44,7 +48,7 @@ internal data class NeckSpan(
  *  0.62..1.00  the fused shape stretches horizontally into the compact capsule
  *
  * The same geometry is used in reverse for exit. No blur, RuntimeShader, or offscreen layer is
- * required; the silhouette is three opaque fills in one Compose Canvas.
+ * required; the silhouette is drawn as a small number of cubic paths in one Compose Canvas.
  */
 internal object NeckGeometry {
     fun frame(
@@ -59,6 +63,7 @@ internal object NeckGeometry {
         expandedH: Float,
         expandedCorner: Float,
         dropDistance: Float,
+        liquidBulgeMax: Float = 0f,
     ): NeckFrame {
         val p = progress.coerceIn(0f, 1f)
         val seedT = smooth(p / 0.15f)
@@ -88,6 +93,7 @@ internal object NeckGeometry {
         }
 
         var neck: NeckSpan? = null
+        var sideBulge = 0f
         val bodyRadius = min(bodyWidth, bodyHeight) / 2f
         if (bodyRadius > 1f && expansion <= 0.001f && dropT > 0.015f && riseT < 0.98f) {
             val bodyTop = bodyCenterY - bodyHeight / 2f
@@ -109,7 +115,8 @@ internal object NeckGeometry {
         }
 
         if (expansion > 0f) {
-            // Keep the compact capsule's top edge fixed while the card grows downward.
+            // Keep the compact capsule's top edge and horizontal center fixed while it flows
+            // outward and downward into the expanded card.
             val e = expansion.coerceIn(0f, 1f)
             val top = bodyCenterY - bodyHeight / 2f
             val targetHeight = expandedH.coerceAtLeast(bodyHeight)
@@ -117,6 +124,12 @@ internal object NeckGeometry {
             bodyHeight = lerp(bodyHeight, targetHeight, e)
             bodyCenterY = top + bodyHeight / 2f
             bodyCorner = lerp(bodyCorner, expandedCorner.coerceAtLeast(0f), e)
+
+            // One shared scalar drives both sides of the outline, guaranteeing mirrored
+            // curvature. The quintic-like pulse has zero slope at both endpoints, so the
+            // liquid tension eases in/out instead of creating a tiny velocity kink at start/end.
+            val bulgeEnvelope = 16f * e * e * (1f - e) * (1f - e)
+            sideBulge = liquidBulgeMax.coerceAtLeast(0f) * bulgeEnvelope
             neck = null
         }
 
@@ -128,6 +141,7 @@ internal object NeckGeometry {
             bodyHeight = bodyHeight,
             bodyCorner = bodyCorner.coerceIn(0f, min(bodyWidth, bodyHeight) / 2f),
             neck = neck,
+            sideBulge = sideBulge,
         )
     }
 
@@ -139,34 +153,61 @@ internal object NeckGeometry {
     private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 }
 
-/** Draw the liquid membrane. The text/icon layer is deliberately rendered separately and stays sharp. */
+/**
+ * Draw the liquid membrane. The body fill and keyline share one mirrored Bézier path, while
+ * content is rendered separately and stays sharp throughout the transition.
+ */
 @Composable
 internal fun NeckMorphSurface(
     modifier: Modifier,
     frame: NeckFrame,
     color: Color = Color.Black,
+    borderColor: Color = Color.White.copy(alpha = 0.09f),
+    ambientColor: Color = Color.Transparent,
 ) {
+    // Reuse paths across animation frames. Creating fresh Path objects on every draw can
+    // add avoidable allocation/GC pressure during the morph, especially on 120 Hz displays.
+    val bodyPath = remember { Path() }
+    val neckPath = remember { Path() }
+
     Canvas(modifier) {
         if (frame.anchorRadius > 0.3f) {
             drawCircle(color = color, radius = frame.anchorRadius, center = frame.anchorCenter)
         }
 
         if (frame.bodyWidth > 1f && frame.bodyHeight > 1f) {
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(
-                    frame.bodyCenter.x - frame.bodyWidth / 2f,
-                    frame.bodyCenter.y - frame.bodyHeight / 2f,
-                ),
-                size = Size(frame.bodyWidth, frame.bodyHeight),
-                cornerRadius = CornerRadius(frame.bodyCorner),
+            updateLiquidBodyPath(bodyPath, frame)
+            drawPath(bodyPath, color)
+            if (ambientColor.alpha > 0.001f) {
+                val tintCenter = Offset(
+                    frame.bodyCenter.x + frame.bodyWidth * 0.18f,
+                    frame.bodyCenter.y - frame.bodyHeight * 0.22f
+                )
+                drawPath(
+                    path = bodyPath,
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            ambientColor.copy(alpha = 0.34f),
+                            ambientColor.copy(alpha = 0.16f),
+                            Color.Transparent
+                        ),
+                        center = tintCenter,
+                        radius = max(frame.bodyWidth, frame.bodyHeight) * 0.88f
+                    )
+                )
+            }
+            drawPath(
+                path = bodyPath,
+                color = borderColor,
+                style = Stroke(width = 1.dp.toPx()),
             )
         }
 
         frame.neck?.let { neck ->
             val dy = neck.bottomY - neck.topY
             val waist = neck.waistControl
-            val path = Path().apply {
+            neckPath.reset()
+            neckPath.apply {
                 moveTo(frame.anchorCenter.x - neck.halfWidthAtAnchor, neck.topY)
                 cubicTo(
                     frame.anchorCenter.x - waist, neck.topY + dy * 0.34f,
@@ -181,7 +222,68 @@ internal fun NeckMorphSurface(
                 )
                 close()
             }
-            drawPath(path, color)
+            drawPath(neckPath, color)
+            if (ambientColor.alpha > 0.001f) {
+                drawPath(
+                    path = neckPath,
+                    brush = Brush.radialGradient(
+                        colors = listOf(ambientColor.copy(alpha = 0.22f), Color.Transparent),
+                        center = frame.bodyCenter,
+                        radius = max(frame.bodyWidth, frame.bodyHeight).coerceAtLeast(1f)
+                    )
+                )
+            }
         }
+    }
+}
+
+/** Build a rounded rectangle with equal, mirrored Bézier side tension. */
+private fun updateLiquidBodyPath(path: Path, frame: NeckFrame) {
+    path.reset()
+    val left = frame.bodyCenter.x - frame.bodyWidth / 2f
+    val right = frame.bodyCenter.x + frame.bodyWidth / 2f
+    val top = frame.bodyCenter.y - frame.bodyHeight / 2f
+    val bottom = frame.bodyCenter.y + frame.bodyHeight / 2f
+    val radius = frame.bodyCorner.coerceIn(0f, min(frame.bodyWidth, frame.bodyHeight) / 2f)
+    val sideRun = (frame.bodyHeight - 2f * radius).coerceAtLeast(0f)
+    val sideEnvelope = (sideRun / (frame.bodyHeight * 0.42f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+    val bulge = frame.sideBulge * sideEnvelope
+    val cornerK = 0.55228475f
+
+    path.apply {
+        moveTo(left + radius, top)
+        lineTo(right - radius, top)
+        cubicTo(
+            right - radius + radius * cornerK, top,
+            right, top + radius - radius * cornerK,
+            right, top + radius,
+        )
+        cubicTo(
+            right + bulge, top + radius + sideRun * 0.30f,
+            right + bulge, bottom - radius - sideRun * 0.30f,
+            right, bottom - radius,
+        )
+        cubicTo(
+            right, bottom - radius + radius * cornerK,
+            right - radius + radius * cornerK, bottom,
+            right - radius, bottom,
+        )
+        lineTo(left + radius, bottom)
+        cubicTo(
+            left + radius - radius * cornerK, bottom,
+            left, bottom - radius + radius * cornerK,
+            left, bottom - radius,
+        )
+        cubicTo(
+            left - bulge, bottom - radius - sideRun * 0.30f,
+            left - bulge, top + radius + sideRun * 0.30f,
+            left, top + radius,
+        )
+        cubicTo(
+            left, top + radius - radius * cornerK,
+            left + radius - radius * cornerK, top,
+            left + radius, top,
+        )
+        close()
     }
 }
